@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: robux-terminal-miniapp
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 180 app:app
+    disk:
+      name: robux-terminal-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: RUN_SCHEDULER
+        value: "1"
+      - key: DEV_AUTH
+        value: "0"
+      - key: BOT_TOKEN
+        sync: false
+      - key: FERNET_KEY
+        sync: false

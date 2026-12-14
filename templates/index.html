@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0d11">
+  <meta name="color-scheme" content="dark">
+  <title>Robux Terminal</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#090c10; --surface:#11171d; --surface2:#151e25; --surface3:#1b2730;
+      --stroke:rgba(160,190,205,.12); --stroke2:rgba(160,190,205,.2);
+      --text:#edf5f5; --muted:#82939a; --muted2:#5d6e76;
+      --mint:#42efb1; --mint2:#1cae80; --orange:#ffbd68; --red:#ff667d; --blue:#78baff;
+      --safe-bottom:env(safe-area-inset-bottom, 0px);
+      --shadow:0 18px 45px rgba(0,0,0,.24);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    body{min-height:100vh;background:radial-gradient(ellipse at 10% -10%,rgba(66,239,177,.12),transparent 36%),radial-gradient(ellipse at 100% 20%,rgba(56,121,138,.12),transparent 38%),var(--bg);overflow-x:hidden}
+    button,input,textarea{font:inherit}
+    button{cursor:pointer}
+    .app{max-width:760px;min-height:100vh;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(92px + var(--safe-bottom));position:relative}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+    .brand{display:flex;align-items:center;gap:11px;min-width:0}
+    .brand-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(66,239,177,.25);border-radius:14px;background:linear-gradient(145deg,rgba(66,239,177,.16),rgba(66,239,177,.035));box-shadow:0 0 28px rgba(66,239,177,.08);flex:none}
+    .brand-mark svg{width:23px;height:23px}
+    .brand-title{font-size:15px;font-weight:850;letter-spacing:.085em;white-space:nowrap}
+    .brand-sub{font-size:10px;font-weight:700;color:var(--mint);letter-spacing:.17em;margin-top:3px}
+    .top-right{display:flex;align-items:center;gap:8px}
+    .user-chip{display:flex;align-items:center;gap:7px;max-width:132px;padding:8px 10px;border:1px solid var(--stroke);border-radius:999px;background:rgba(255,255,255,.025);font-size:11px;color:#cbd9dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .user-dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px rgba(66,239,177,.7);flex:none}
+    .icon-button{width:37px;height:37px;border:1px solid var(--stroke);border-radius:12px;background:var(--surface);color:#c3d4d7;display:grid;place-items:center;font-size:17px}
+    .icon-button:active,.primary:active,.secondary:active,.nav-item:active{transform:scale(.97)}
+    .page{display:none;animation:fade .18s ease}
+    .page.active{display:block}
+    @keyframes fade{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+    .section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:25px 2px 12px}
+    .section-heading h2{font-size:14px;letter-spacing:.01em;margin:0;font-weight:800}
+    .section-heading small{font-size:10px;color:var(--muted)}
+    .hero{position:relative;overflow:hidden;padding:21px 20px 19px;border-radius:23px;background:linear-gradient(125deg,#142c28 0%,#10201f 43%,#111923 100%);border:1px solid rgba(66,239,177,.19);box-shadow:var(--shadow)}
+    .hero:before{content:"";position:absolute;width:210px;height:210px;border-radius:50%;right:-75px;top:-105px;background:rgba(66,239,177,.12);filter:blur(4px)}
+    .hero:after{content:"";position:absolute;width:115px;height:115px;border:1px solid rgba(66,239,177,.12);border-radius:28px;right:28px;bottom:-75px;transform:rotate(35deg)}
+    .hero-label{position:relative;z-index:1;display:flex;align-items:center;gap:7px;color:#a6c8bd;font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:750}
+    .hero-label span{width:6px;height:6px;background:var(--mint);border-radius:50%;box-shadow:0 0 12px var(--mint)}
+    .hero-value{position:relative;z-index:1;margin:13px 0 7px;font-size:clamp(34px,9vw,48px);line-height:1;font-weight:900;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+    .hero-value .rbx{display:inline-grid;place-items:center;width:25px;height:25px;margin-left:6px;border:1px solid rgba(66,239,177,.45);border-radius:8px;color:var(--mint);font-size:14px;vertical-align:middle;letter-spacing:0}
+    .hero-foot{position:relative;z-index:1;color:#8da9a0;font-size:11px}
+    .hero-actions{position:relative;z-index:1;display:flex;gap:8px;margin-top:19px}
+    .primary,.secondary,.danger-button{border:0;border-radius:12px;padding:12px 15px;font-size:12px;font-weight:800;transition:transform .12s,filter .12s}
+    .primary{background:var(--mint);color:#06241a;box-shadow:0 8px 24px rgba(66,239,177,.12)}
+    .secondary{background:var(--surface3);border:1px solid var(--stroke);color:#dbe8e9}
+    .danger-button{background:rgba(255,102,125,.1);border:1px solid rgba(255,102,125,.2);color:#ff8799}
+    .hero-actions .primary{flex:1}
+    .hero-actions .secondary{flex:1}
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}
+    .stat-card{padding:14px;border:1px solid var(--stroke);border-radius:17px;background:rgba(17,23,29,.84);min-width:0}
+    .stat-label{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    .stat-number{font-size:21px;line-height:1.15;font-weight:850;letter-spacing:-.035em;margin-top:8px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+    .stat-caption{font-size:10px;color:var(--muted2);margin-top:5px}
+    .quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+    .quick-action{border:1px solid var(--stroke);border-radius:15px;background:var(--surface);padding:13px 8px;text-align:center;color:var(--text);min-width:0}
+    .quick-action .qa-icon{width:34px;height:34px;display:grid;place-items:center;margin:0 auto 8px;border-radius:11px;background:rgba(66,239,177,.09);color:var(--mint);font-size:17px}
+    .quick-action b{display:block;font-size:10px;line-height:1.35}
+    .quick-action small{display:block;font-size:9px;color:var(--muted);margin-top:3px}
+    .account-list{display:grid;gap:10px}
+    .account-card{position:relative;padding:14px;border:1px solid var(--stroke);border-radius:18px;background:linear-gradient(145deg,rgba(21,30,37,.98),rgba(14,19,24,.98));min-width:0;overflow:hidden}
+    .account-card.expired{border-color:rgba(255,102,125,.28)}
+    .account-top{display:flex;align-items:center;gap:10px;min-width:0}
+    .avatar{width:42px;height:42px;border-radius:13px;object-fit:cover;background:#243139;border:1px solid var(--stroke);flex:none}
+    .avatar-fallback{display:grid;place-items:center;color:var(--mint);font-size:16px;font-weight:900}
+    .account-ident{min-width:0;flex:1}
+    .account-name{font-size:13px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .account-id{font-size:10px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+    .status{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:9px;font-weight:800;color:var(--mint);padding:6px 8px;border-radius:999px;background:rgba(66,239,177,.08)}
+    .status:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+    .status.expired{color:var(--red);background:rgba(255,102,125,.09)}
+    .balance-line{display:flex;align-items:baseline;gap:8px;margin:15px 0 4px}
+    .balance-main{font-size:25px;font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+    .balance-unit{font-size:10px;color:var(--mint);font-weight:800}
+    .pending-line{font-size:10px;color:var(--orange)}
+    .pending-line.muted{color:var(--muted2)}
+    .account-meta{font-size:9px;color:var(--muted2);margin-top:7px}
+    .account-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+    .mini-btn{padding:8px 10px;border:1px solid var(--stroke);border-radius:9px;background:rgba(255,255,255,.035);color:#aebfc2;font-size:10px;font-weight:750}
+    .mini-btn.primary-mini{color:var(--mint);border-color:rgba(66,239,177,.19);background:rgba(66,239,177,.055)}
+    .mini-btn.red-mini{color:#ff8799;border-color:rgba(255,102,125,.16)}
+    .spent-note{font-size:10px;color:var(--orange);margin-top:9px;min-height:0}
+    .empty{padding:28px 14px;text-align:center;border:1px dashed var(--stroke2);border-radius:17px;color:var(--muted);font-size:12px;line-height:1.55}
+    .empty .empty-icon{font-size:26px;margin-bottom:9px}
+    .empty b{display:block;color:#cad7d9;margin-bottom:4px}
+    .toolbar{display:flex;align-items:center;gap:9px;margin:16px 0 12px}
+    .toolbar .search{flex:1;min-width:0}
+    input,textarea{width:100%;outline:none;border:1px solid var(--stroke2);border-radius:12px;background:#0b1116;color:var(--text);padding:13px 14px;font-size:12px;transition:border-color .15s}
+    input:focus,textarea:focus{border-color:rgba(66,239,177,.5)}
+    input::placeholder,textarea::placeholder{color:#5d7077}
+    textarea{min-height:132px;resize:vertical;line-height:1.5;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px}
+    .search{position:relative}
+    .search input{padding-left:37px}
+    .search:before{content:"⌕";position:absolute;left:14px;top:7px;font-size:22px;color:var(--muted);z-index:1}
+    .page-title{font-size:23px;font-weight:900;letter-spacing:-.04em;margin:5px 0 4px}
+    .page-subtitle{font-size:11px;color:var(--muted);line-height:1.5}
+    .panel{border:1px solid var(--stroke);border-radius:18px;background:var(--surface);padding:15px;margin-top:13px}
+    .panel-title{font-size:12px;font-weight:850;margin:0 0 11px}
+    .tab-switch{display:flex;gap:5px;padding:4px;border:1px solid var(--stroke);border-radius:12px;background:#0c1217;margin:17px 0 12px}
+    .tab-switch button{flex:1;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:10px;font-weight:800;padding:10px 7px}
+    .tab-switch button.active{background:#1b2b2c;color:var(--mint);box-shadow:inset 0 0 0 1px rgba(66,239,177,.12)}
+    .leader-row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--stroke)}
+    .leader-row:last-child{border-bottom:0}
+    .rank{width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:#202b31;color:#a9bbbd;font-size:10px;font-weight:900;flex:none}
+    .rank.gold{background:rgba(255,189,104,.14);color:var(--orange)}
+    .leader-info{flex:1;min-width:0}
+    .leader-name{font-size:11px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .leader-id{font-size:9px;color:var(--muted);margin-top:3px}
+    .leader-value{font-size:12px;font-weight:900;color:var(--mint);font-variant-numeric:tabular-nums;text-align:right}
+    .leader-value.orange{color:var(--orange)}
+    .leader-empty{padding:22px 10px;text-align:center;color:var(--muted);font-size:11px;line-height:1.5}
+    .setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px}
+    .setting-label{font-size:11px;font-weight:800}
+    .setting-hint{font-size:10px;color:var(--muted);line-height:1.5;margin-top:5px}
+    .switch{position:relative;width:42px;height:24px;flex:none}
+    .switch input{opacity:0;width:0;height:0}
+    .switch span{position:absolute;inset:0;border-radius:999px;background:#34434a;transition:.2s}
+    .switch span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#c9d5d7;transition:.2s}
+    .switch input:checked+span{background:#168d69}
+    .switch input:checked+span:before{transform:translateX(18px);background:#fff}
+    .steps{font-size:10px;line-height:1.7;color:var(--muted);margin-top:12px}
+    .steps b{color:#d5e0e1}
+    .warning{border:1px solid rgba(255,189,104,.18);background:rgba(255,189,104,.055);padding:11px 12px;border-radius:12px;color:#c6a77c;font-size:10px;line-height:1.55;margin-top:12px}
+    .bottom-nav{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:0;width:min(760px,100%);padding:9px 13px calc(9px + var(--safe-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:rgba(9,13,17,.94);border-top:1px solid var(--stroke);backdrop-filter:blur(18px)}
+    .nav-item{border:0;background:transparent;color:#6e8087;padding:7px 3px 4px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:9px;font-weight:800}
+    .nav-item .nav-icon{font-size:18px;line-height:1.1}
+    .nav-item.active{color:var(--mint);background:rgba(66,239,177,.07)}
+    .modal-backdrop{position:fixed;z-index:30;inset:0;background:rgba(0,0,0,.67);display:none;align-items:flex-end;justify-content:center;padding:15px 12px calc(15px + var(--safe-bottom));backdrop-filter:blur(5px)}
+    .modal-backdrop.open{display:flex;animation:fade .15s ease}
+    .modal{width:min(560px,100%);max-height:min(86vh,760px);overflow:auto;border:1px solid var(--stroke2);border-radius:22px;background:#10171d;padding:18px;box-shadow:0 24px 80px rgba(0,0,0,.55)}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .modal-title{font-size:16px;font-weight:900;letter-spacing:-.02em}
+    .close-modal{width:30px;height:30px;border:1px solid var(--stroke);border-radius:10px;background:#19232a;color:#a9b8bc;font-size:16px}
+    .field-label{font-size:10px;font-weight:800;color:#9badb1;letter-spacing:.08em;text-transform:uppercase;margin:14px 0 7px}
+    .modal-actions{display:flex;gap:8px;margin-top:13px}
+    .modal-actions>*{flex:1}
+    .file-input{padding:11px;font-size:10px;color:var(--muted)}
+    .checkline{display:flex;align-items:flex-start;gap:8px;margin-top:12px;font-size:10px;color:var(--muted);line-height:1.45}
+    .checkline input{width:15px;height:15px;padding:0;flex:none;accent-color:var(--mint)}
+    .result-box{display:none;margin-top:14px;padding:13px;border:1px solid rgba(66,239,177,.18);border-radius:13px;background:rgba(66,239,177,.045)}
+    .result-box.show{display:block}
+    .report-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+    .report-stat{padding:9px 7px;background:#14201f;border-radius:10px;text-align:center}
+    .report-stat b{display:block;font-size:16px;color:var(--mint)}
+    .report-stat small{font-size:8px;color:var(--muted)}
+    .report-table{max-height:180px;overflow:auto;margin-top:9px}
+    .report-line{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--stroke);font-size:9px}
+    .report-line span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .report-line .ok{color:var(--mint)}.report-line .bad{color:var(--red)}.report-line .dup{color:var(--orange)}
+    .toast{position:fixed;z-index:60;left:50%;bottom:calc(86px + var(--safe-bottom));transform:translate(-50%,12px);opacity:0;pointer-events:none;max-width:calc(100% - 32px);padding:11px 15px;border:1px solid var(--stroke2);border-radius:12px;background:#1a252b;color:#e3eeee;font-size:11px;font-weight:700;box-shadow:var(--shadow);transition:.2s;text-align:center}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .toast.error{border-color:rgba(255,102,125,.35);color:#ff9eac}
+    .loading{opacity:.6;pointer-events:none}
+    .spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(5,35,25,.25);border-top-color:#06241a;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:5px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .gate{display:none;text-align:center;padding:60px 18px}
+    .gate.show{display:block}
+    .gate-logo{font-size:34px;margin-bottom:12px}
+    .gate h2{font-size:19px;margin:0 0 8px}.gate p{font-size:12px;line-height:1.6;color:var(--muted);max-width:300px;margin:0 auto}
+    .dev-badge{display:none;margin:0 0 12px;padding:7px 10px;border:1px solid rgba(255,189,104,.2);border-radius:10px;background:rgba(255,189,104,.06);color:var(--orange);font-size:9px;text-align:center;letter-spacing:.04em}
+    @media(min-width:650px){.app{padding-left:24px;padding-right:24px}.account-list.two-col{grid-template-columns:1fr 1fr}.hero{padding:25px 26px}.hero-value{font-size:48px}}
+    @media(max-width:370px){.app{padding-left:12px;padding-right:12px}.brand-title{font-size:13px}.user-chip{max-width:105px}.hero{padding:18px}.balance-main{font-size:22px}.mini-btn{padding:8px 8px}}
+  </style>
+</head>
+<body>
+  <main class="app" id="appRoot">
+    <div class="dev-badge" id="devBadge">ЛОКАЛЬНЫЙ РЕЖИМ ТЕСТИРОВАНИЯ · НЕ ПУБЛИКОВАТЬ</div>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 3.2 8.3 12 21.2l8.8-12.9L12 2.8Z" stroke="#42efb1" stroke-width="1.7" stroke-linejoin="round"/><path d="m3.7 8.5 8.3 4.7 8.3-4.7M12 13.2v7.4" stroke="#42efb1" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+        <div><div class="brand-title">ROBUX TERMINAL</div><div class="brand-sub">ACCOUNT CONTROL</div></div>
+      </div>
+      <div class="top-right">
+        <div class="user-chip"><span class="user-dot"></span><span id="userName">TELEGRAM</span></div>
+        <button class="icon-button" id="topRefresh" aria-label="Обновить" title="Обновить">↻</button>
+      </div>
+    </header>
+
+    <section class="gate" id="gate">
+      <div class="gate-logo">🔐</div>
+      <h2>Открой через Telegram</h2>
+      <p>Эта панель работает как Telegram Mini App. Открой её из кнопки бота, чтобы подтвердить свой Telegram-аккаунт.</p>
+    </section>
+
+    <div id="mainContent">
+      <section class="page active" id="page-home">
+        <div class="hero">
+          <div class="hero-label"><span></span> ОБЩИЙ БАЛАНС АККАУНТОВ</div>
+          <div class="hero-value"><span id="totalBalance">0</span><span class="rbx">R$</span></div>
+          <div class="hero-foot" id="heroFoot">0 подключённых аккаунтов · баланс обновляется каждые 30 минут</div>
+          <div class="hero-actions"><button class="primary" id="heroAdd">＋ Добавить аккаунт</button><button class="secondary" id="heroImport">⇧ Импорт</button></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">В ожидании</div><div class="stat-number" id="totalPending">0</div><div class="stat-caption">Pending Robux</div></div>
+          <div class="stat-card"><div class="stat-label">Активные</div><div class="stat-number" id="activeCount">0</div><div class="stat-caption" id="expiredCaption">Все аккаунты в норме</div></div>
+        </div>
+        <div class="section-heading"><h2>Быстрые действия</h2><small>Управление</small></div>
+        <div class="quick-grid">
+          <button class="quick-action" id="quickRefresh"><span class="qa-icon">↻</span><b>Проверить</b><small>Все аккаунты</small></button>
+          <button class="quick-action" id="quickLeaderboard"><span class="qa-icon">♛</span><b>Рейтинг</b><small>Лидерборд</small></button>
+          <button class="quick-action" id="quickSettings"><span class="qa-icon">⚙</span><b>Настройки</b><small>Уведомления</small></button>
+        </div>
+        <div class="section-heading"><h2>Последние аккаунты</h2><button class="mini-btn" data-go="accounts">Все аккаунты →</button></div>
+        <div class="account-list" id="homeAccounts"></div>
+      </section>
+
+      <section class="page" id="page-accounts">
+        <div class="page-title">Аккаунты</div>
+        <div class="page-subtitle">Все подключённые Roblox-профили в одном месте.</div>
+        <div class="toolbar"><div class="search"><input id="accountSearch" type="search" placeholder="Поиск по нику или ID"></div><button class="icon-button" id="accountsAdd" title="Добавить">＋</button></div>
+        <div class="account-list" id="accountsList"></div>
+        <div class="panel">
+          <div class="panel-title">Массовое добавление</div>
+          <div class="page-subtitle">Загрузи TXT-файл или вставь несколько cookie — каждый аккаунт будет проверен отдельно.</div>
+          <button class="secondary" style="width:100%;margin-top:12px" id="accountsImport">⇧ Открыть импорт</button>
+        </div>
+      </section>
+
+      <section class="page" id="page-leaderboard">
+        <div class="page-title">Лидерборд</div>
+        <div class="page-subtitle">Сравнение аккаунтов по балансу и тратам за всё время.</div>
+        <div class="tab-switch"><button class="active" data-lb-tab="balance">По балансу</button><button data-lb-tab="spent">По тратам</button></div>
+        <div class="panel" style="margin-top:0"><div class="panel-title" id="leaderTitle">Топ по балансу</div><div id="leaderList"></div></div>
+        <div class="panel" id="spentPanel" style="display:none">
+          <div class="panel-title">Подсчёт трат</div>
+          <div class="page-subtitle">Сбор истории покупок Roblox может занять время — обрабатываются страницы транзакций.</div>
+          <button class="primary" id="computeAllSpent" style="width:100%;margin-top:12px">Посчитать для всех</button>
+          <div class="setting-hint" id="spentHint"></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="page-title">Настройки</div>
+        <div class="page-subtitle">Уведомления, безопасность и параметры терминала.</div>
+        <div class="panel">
+          <div class="setting-row"><div><div class="setting-label">Push-уведомления</div><div class="setting-hint">Сообщать об изменении баланса через ntfy.</div></div><label class="switch"><input id="notificationsEnabled" type="checkbox" checked><span></span></label></div>
+          <div class="field-label">Ntfy topic</div><input id="ntfyTopic" type="text" placeholder="robux-xxxxxxxx">
+          <div class="modal-actions"><button class="primary" id="saveSettings">Сохранить</button><button class="secondary" id="testNotification">Тест</button></div>
+          <div class="steps">1. Установи приложение <b>ntfy</b> на телефон.<br>2. Подпишись на topic, указанный выше.<br>3. После этого уведомления об изменениях баланса будут приходить на телефон.</div>
+          <div class="warning">Название topic работает как секретная ссылка на уведомления. Не публикуй его и не отправляй посторонним.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Безопасность аккаунтов</div>
+          <div class="steps">• Cookie шифруются на сервере перед записью в базу.<br>• Данные разделены по Telegram ID — пользователи не видят аккаунты друг друга.<br>• Cookie не отображаются и не выдаются через API.<br>• Не добавляй cookie чужих аккаунтов и не передавай их третьим лицам.</div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Информация</div>
+          <div class="setting-row"><span class="setting-hint">Автопроверка баланса</span><b style="font-size:11px">30 минут</b></div>
+          <div class="setting-row"><span class="setting-hint">Версия</span><b style="font-size:11px;color:var(--mint)">3.0 · Telegram Mini App</b></div>
+          <div class="setting-hint">Robux Terminal не связан с Roblox Corporation.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-page="home"><span class="nav-icon">⌂</span>Главная</button>
+    <button class="nav-item" data-page="accounts"><span class="nav-icon">▣</span>Аккаунты</button>
+    <button class="nav-item" data-page="leaderboard"><span class="nav-icon">♛</span>Рейтинг</button>
+    <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Настройки</button>
+  </nav>
+
+  <div class="modal-backdrop" id="addModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head"><div class="modal-title">Подключить аккаунт</div><button class="close-modal" data-close="addModal">×</button></div>
+      <div class="page-subtitle">Вставь .ROBLOSECURITY cookie аккаунта. Сервер проверит сессию и получит ник, аватар и баланс.</div>
+      <div class="field-label">Roblox security cookie</div><input id="newCookie" type="password" autocomplete="off" placeholder="_|WARNING:-DO-NOT-SHARE-THIS...">
+      <div class="warning">Cookie даёт доступ к Roblox-аккаунту. Используй только собственные аккаунты. Никому не отправляй это значение.</div>
+      <div class="modal-actions"><button class="secondary" data-close="addModal">Отмена</button><button class="primary" id="addAccountBtn">Проверить и добавить</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head"><div class="modal-title">Массовый импорт</div><button class="close-modal" data-close="importModal">×</button></div>
+      <div class="page-subtitle">Один cookie на строку. До 100 строк за один импорт.</div>
+      <div class="field-label">Загрузить TXT-файл</div><input class="file-input" id="bulkFile" type="file" accept=".txt,text/plain">
+      <div class="field-label">Или вставить список</div><textarea id="bulkText" placeholder="cookie_аккаунта_1&#10;cookie_аккаунта_2&#10;cookie_аккаунта_3"></textarea>
+      <label class="checkline"><input id="bulkComputeSpent" type="checkbox"> <span>Также посчитать траты за всё время для каждого аккаунта. Это может заметно увеличить время импорта.</span></label>
+      <button class="primary" id="bulkSubmit" style="width:100%;margin-top:13px">Импортировать аккаунты</button>
+      <div class="result-box" id="importResult"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="replaceModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head"><div class="modal-title">Заменить cookie</div><button class="close-modal" data-close="replaceModal">×</button></div>
+      <div class="page-subtitle" id="replaceAccountName">Для текущего Roblox-аккаунта.</div>
+      <div class="field-label">Новый .ROBLOSECURITY</div><input id="replaceCookie" type="password" autocomplete="off" placeholder="Вставь новый cookie">
+      <div class="setting-hint">Новый cookie должен принадлежать тому же Roblox-аккаунту.</div>
+      <div class="modal-actions"><button class="secondary" data-close="replaceModal">Отмена</button><button class="primary" id="saveReplace">Сохранить</button></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script>
+    const DEV_AUTH_ENABLED = {{ 'true' if dev_auth_enabled else 'false' }};
+    const DEV_USER_ID = {{ dev_user_id|tojson }};
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready(); tg.expand();
+      try { tg.setHeaderColor('#090c10'); tg.setBackgroundColor('#090c10'); } catch (_) {}
+    }
+    if (DEV_AUTH_ENABLED) document.getElementById('devBadge').style.display = 'block';
+
+    const state = { accounts: [], settings: {}, summary: {}, user: {}, leaderboard: null, lbTab: 'balance', replaceId: null };
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Number(n || 0).toLocaleString('ru-RU');
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const authData = () => (tg?.initData || (DEV_AUTH_ENABLED ? `dev:${DEV_USER_ID}` : ''));
+
+    async function api(url, options = {}) {
+      const headers = { ...(options.headers || {}), 'X-Telegram-Init-Data': authData() };
+      if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+      const response = await fetch(url, { ...options, headers });
+      const data = await response.json().catch(() => ({ ok: false, error: 'Сервер вернул некорректный ответ.' }));
+      if (!response.ok || data.ok === false) throw new Error(data.error || `Ошибка ${response.status}`);
+      return data;
+    }
+
+    function toast(message, error = false) {
+      const el = $('toast'); el.textContent = message; el.className = 'toast show' + (error ? ' error' : '');
+      clearTimeout(toast.timer); toast.timer = setTimeout(() => el.className = 'toast', 2800);
+      try { if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred(error ? 'error' : 'success'); } catch (_) {}
+    }
+    function openModal(id) { $(id).classList.add('open'); }
+    function closeModal(id) { $(id).classList.remove('open'); }
+    function setButtonBusy(button, busy, label) {
+      if (!button) return;
+      if (busy) { button.dataset.oldText = button.innerHTML; button.disabled = true; button.innerHTML = `<span class="spinner"></span>${label || 'Загрузка...'}`; }
+      else { button.disabled = false; if (button.dataset.oldText) button.innerHTML = button.dataset.oldText; }
+    }
+    function timeAgo(value) {
+      if (!value) return 'ещё не проверялся';
+      const mins = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
+      if (mins < 1) return 'только что'; if (mins < 60) return `${mins} мин. назад`;
+      const hours = Math.floor(mins / 60); if (hours < 24) return `${hours} ч. назад`;
+      return `${Math.floor(hours / 24)} дн. назад`;
+    }
+    function avatarMarkup(url, name) {
+      let safe = '';
+      try { const u = new URL(url); if (u.protocol === 'https:' && (u.hostname.endsWith('rbxcdn.com') || u.hostname.endsWith('roblox.com'))) safe = u.href; } catch (_) {}
+      return safe ? `<img class="avatar" src="${esc(safe)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=&quot;avatar avatar-fallback&quot;>${esc((name || 'R').slice(0,1).toUpperCase())}</div>'">` : `<div class="avatar avatar-fallback">${esc((name || 'R').slice(0,1).toUpperCase())}</div>`;
+    }
+    function accountCard(a, compact = false) {
+      const expired = a.status === 'expired';
+      const balance = a.balance === null || a.balance === undefined ? '—' : fmt(a.balance);
+      const pending = Number(a.pending || 0);
+      return `<article class="account-card ${expired ? 'expired' : ''}" data-id="${esc(a.id)}">
+        <div class="account-top">${avatarMarkup(a.avatar_url, a.username)}<div class="account-ident"><div class="account-name">${esc(a.username || 'unknown')}</div><div class="account-id">ROBLOX ID · ${esc(a.user_id || '—')}</div></div><span class="status ${expired ? 'expired' : ''}">${expired ? 'COOKIE EXPIRED' : 'ACTIVE'}</span></div>
+        <div class="balance-line"><div class="balance-main">${balance}</div><div class="balance-unit">ROBUX</div></div>
+        <div class="pending-line ${pending > 0 ? '' : 'muted'}">${pending > 0 ? `+ ${fmt(pending)} в ожидании` : 'Нет ожидающих Robux'}</div>
+        <div class="account-meta">Проверено ${esc(timeAgo(a.last_checked))}</div>
+        <div class="spent-note" data-spent-note></div>
+        ${compact ? '' : `<div class="account-actions">
+          <button class="mini-btn primary-mini" data-action="refresh">↻ Обновить</button>
+          <button class="mini-btn" data-action="spent">${a.total_spent == null ? '₽ Траты' : '₽ Пересчитать'}</button>
+          <button class="mini-btn" data-action="replace">Заменить cookie</button>
+          <button class="mini-btn red-mini" data-action="delete">Удалить</button>
+        </div>`}
+      </article>`;
+    }
+    function renderSummary() {
+      const s = state.summary || {};
+      $('totalBalance').textContent = fmt(s.balance);
+      $('totalPending').textContent = fmt(s.pending);
+      $('activeCount').textContent = fmt(s.active);
+      $('heroFoot').textContent = `${fmt(s.accounts)} подключённых аккаунтов · автопроверка каждые 30 минут`;
+      $('expiredCaption').textContent = s.expired ? `${fmt(s.expired)} требуют внимания` : 'Все аккаунты в норме';
+      $('userName').textContent = (state.user?.first_name || state.user?.username || 'TELEGRAM').toUpperCase().slice(0, 15);
+    }
+    function emptyState(text = 'Добавь первый Roblox-аккаунт, чтобы увидеть его баланс здесь.') {
+      return `<div class="empty"><div class="empty-icon">◈</div><b>Пока пусто</b>${esc(text)}</div>`;
+    }
+    function renderAccounts() {
+      const list = $('accountsList');
+      const q = ($('accountSearch').value || '').trim().toLowerCase();
+      const filtered = state.accounts.filter(a => `${a.username || ''} ${a.user_id || ''}`.toLowerCase().includes(q));
+      list.innerHTML = filtered.length ? filtered.map(a => accountCard(a)).join('') : emptyState(q ? 'По этому запросу аккаунты не найдены.' : 'Добавь аккаунт через кнопку плюс или импортируй список cookie.');
+      const latest = state.accounts.slice(0, 3);
+      $('homeAccounts').innerHTML = latest.length ? latest.map(a => accountCard(a, true)).join('') : emptyState();
+    }
+    async function loadBootstrap() {
+      try {
+        const data = await api('/api/bootstrap');
+        state.accounts = data.accounts || []; state.settings = data.settings || {}; state.summary = data.summary || {}; state.user = data.user || {};
+        renderSummary(); renderAccounts();
+        $('ntfyTopic').value = state.settings.ntfy_topic || '';
+        $('notificationsEnabled').checked = !!state.settings.notifications_enabled;
+        $('mainContent').style.display = 'block'; $('gate').classList.remove('show');
+        return true;
+      } catch (error) {
+        if (/Open this app from Telegram|Telegram authentication|session expired|signature/i.test(error.message)) {
+          $('mainContent').style.display = 'none'; $('gate').classList.add('show');
+        }
+        toast(error.message, true); return false;
+      }
+    }
+    function navigate(page) {
+      document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.id === `page-${page}`));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+      if (page === 'leaderboard') loadLeaderboard();
+      if (page === 'accounts') renderAccounts();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    async function loadLeaderboard() {
+      try {
+        const data = await api('/api/leaderboard'); state.leaderboard = data; renderLeaderboard();
+      } catch (error) { toast(error.message, true); }
+    }
+    function renderLeaderboard() {
+      const spent = state.lbTab === 'spent';
+      $('leaderTitle').textContent = spent ? 'Топ по тратам' : 'Топ по балансу';
+      $('spentPanel').style.display = spent ? 'block' : 'none';
+      document.querySelectorAll('[data-lb-tab]').forEach(b => b.classList.toggle('active', b.dataset.lbTab === state.lbTab));
+      const rows = spent ? (state.leaderboard?.by_spent || []) : (state.leaderboard?.by_balance || []);
+      $('leaderList').innerHTML = rows.length ? rows.map((a, i) => `<div class="leader-row"><div class="rank ${i === 0 ? 'gold' : ''}">${i + 1}</div>${avatarMarkup(a.avatar_url, a.username)}<div class="leader-info"><div class="leader-name">${esc(a.username)}</div><div class="leader-id">ID ${esc(a.user_id)}</div></div><div class="leader-value ${spent ? 'orange' : ''}">${fmt(spent ? a.total_spent : a.balance)}<br><small>${spent ? 'потрачено' : 'Robux'}</small></div></div>`).join('') : `<div class="leader-empty">${spent ? 'Пока нет рассчитанных трат. Нажми кнопку ниже, чтобы собрать историю покупок.' : 'Добавь аккаунты, чтобы появился рейтинг по балансу.'}</div>`;
+      const missing = state.leaderboard?.missing_spent?.length || 0;
+      $('spentHint').textContent = missing ? `Не рассчитано аккаунтов: ${missing}.` : 'Для всех аккаунтов уже есть данные о тратах.';
+    }
+    async function refreshAll() {
+      const button = $('topRefresh'); setButtonBusy(button, true, '');
+      try {
+        const data = await api('/api/check-now', { method: 'POST' });
+        await loadBootstrap(); toast(`Проверено: ${data.checked}. Ошибок: ${data.failures}.`);
+        if (state.leaderboard) loadLeaderboard();
+      } catch (error) { toast(error.message, true); }
+      finally { setButtonBusy(button, false); button.textContent = '↻'; }
+    }
+    async function addAccount() {
+      const cookie = $('newCookie').value.trim();
+      if (!cookie) return toast('Вставь cookie перед добавлением.', true);
+      const button = $('addAccountBtn'); setButtonBusy(button, true, 'Проверяю Roblox...');
+      try {
+        const data = await api('/api/accounts', { method: 'POST', body: JSON.stringify({ cookie }) });
+        $('newCookie').value = ''; closeModal('addModal'); await loadBootstrap();
+        toast(`Аккаунт ${data.account.username} добавлен.`);
+      } catch (error) { toast(error.message, true); }
+      finally { setButtonBusy(button, false); }
+    }
+    function askConfirm(message) {
+      if (tg?.showConfirm) return new Promise(resolve => tg.showConfirm(message, resolve));
+      return Promise.resolve(window.confirm(message));
+    }
+    async function accountAction(card, action) {
+      const id = card.dataset.id; const account = state.accounts.find(a => a.id === id); if (!account) return;
+      const button = card.querySelector(`[data-action="${action}"]`);
+      if (action === 'delete') {
+        if (!(await askConfirm(`Удалить аккаунт ${account.username} из терминала?`))) return;
+        try { await api(`/api/accounts/${encodeURIComponent(id)}`, { method: 'DELETE' }); await loadBootstrap(); toast('Аккаунт удалён.'); }
+        catch (error) { toast(error.message, true); }
+        return;
+      }
+      if (action === 'replace') {
+        state.replaceId = id; $('replaceAccountName').textContent = `Аккаунт ${account.username} · ID ${account.user_id}`; $('replaceCookie').value = ''; openModal('replaceModal'); return;
+      }
+      if (action === 'refresh') {
+        setButtonBusy(button, true, 'Проверка...');
+        try { await api(`/api/accounts/${encodeURIComponent(id)}/refresh`, { method: 'POST' }); await loadBootstrap(); toast('Баланс обновлён.'); }
+        catch (error) { await loadBootstrap(); toast(error.message, true); }
+        finally { setButtonBusy(button, false); }
+      }
+      if (action === 'spent') {
+        const note = card.querySelector('[data-spent-note]'); if (note) note.textContent = 'Собираю историю транзакций...';
+        setButtonBusy(button, true, 'Считаю...');
+        try {
+          const data = await api(`/api/accounts/${encodeURIComponent(id)}/spent`, { method: 'POST' });
+          if (note) note.textContent = `Потрачено всего: ${fmt(data.total_spent)} Robux${data.capped ? ' · достигнут лимит истории' : ''}`;
+          await loadBootstrap(); toast('История покупок рассчитана.');
+        } catch (error) { if (note) note.textContent = error.message; toast(error.message, true); }
+        finally { setButtonBusy(button, false); }
+      }
+    }
+    async function replaceCookie() {
+      const cookie = $('replaceCookie').value.trim(); if (!cookie) return toast('Вставь новый cookie.', true);
+      const button = $('saveReplace'); setButtonBusy(button, true, 'Проверяю...');
+      try {
+        await api(`/api/accounts/${encodeURIComponent(state.replaceId)}/cookie`, { method: 'PUT', body: JSON.stringify({ cookie }) });
+        closeModal('replaceModal'); $('replaceCookie').value = ''; await loadBootstrap(); toast('Cookie успешно заменён.');
+      } catch (error) { toast(error.message, true); }
+      finally { setButtonBusy(button, false); }
+    }
+    function renderImportReport(report) {
+      const box = $('importResult'); box.classList.add('show');
+      box.innerHTML = `<b style="font-size:12px">Импорт завершён</b><div class="report-stats">
+        <div class="report-stat"><b>${fmt(report.added)}</b><small>ДОБАВЛЕНО</small></div>
+        <div class="report-stat"><b>${fmt(report.duplicates)}</b><small>ДУБЛИ</small></div>
+        <div class="report-stat"><b>${fmt(report.invalid)}</b><small>ОШИБКИ</small></div></div>
+        <div class="setting-hint">Баланс: <b>${fmt(report.total_balance)}</b> Robux · ожидание: <b>${fmt(report.total_pending)}</b>${report.spent_computed ? ` · траты: <b>${fmt(report.total_spent)}</b>` : ''}</div>
+        <div class="report-table">${(report.results || []).map(r => `<div class="report-line"><span>${esc(r.username || r.reason || 'Аккаунт')}</span><b class="${r.status === 'added' ? 'ok' : r.status === 'duplicate' ? 'dup' : 'bad'}">${r.status === 'added' ? 'добавлен' : r.status === 'duplicate' ? 'уже был' : 'ошибка'}</b></div>`).join('')}</div>`;
+    }
+    async function bulkImport() {
+      const text = $('bulkText').value.trim(); if (!text) return toast('Загрузи TXT или вставь cookie по строкам.', true);
+      const button = $('bulkSubmit'); setButtonBusy(button, true, 'Проверяю аккаунты...');
+      try {
+        const data = await api('/api/accounts/bulk-import', { method: 'POST', body: JSON.stringify({ text, compute_spent: $('bulkComputeSpent').checked }) });
+        renderImportReport(data.report); await loadBootstrap(); toast(`Импорт: добавлено ${data.report.added}.`);
+      } catch (error) { toast(error.message, true); }
+      finally { setButtonBusy(button, false); }
+    }
+    async function saveSettings() {
+      try {
+        const data = await api('/api/settings', { method: 'POST', body: JSON.stringify({ ntfy_topic: $('ntfyTopic').value.trim(), notifications_enabled: $('notificationsEnabled').checked }) });
+        state.settings = data.settings; toast('Настройки сохранены.');
+      } catch (error) { toast(error.message, true); }
+    }
+    async function testNotification() {
+      try { await api('/api/settings/test', { method: 'POST' }); toast('Тестовое уведомление отправлено в ntfy.'); }
+      catch (error) { toast(error.message, true); }
+    }
+    async function computeAllSpent() {
+      const button = $('computeAllSpent'); setButtonBusy(button, true, 'Считаю траты...');
+      try { const data = await api('/api/leaderboard/compute-spent', { method: 'POST' }); await loadBootstrap(); await loadLeaderboard(); toast(`Обработано аккаунтов: ${data.processed}.`); }
+      catch (error) { toast(error.message, true); }
+      finally { setButtonBusy(button, false); }
+    }
+
+    document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => navigate(b.dataset.page)));
+    document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.go)));
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', e => { if (e.target === backdrop) backdrop.classList.remove('open'); }));
+    $('heroAdd').addEventListener('click', () => openModal('addModal'));
+    $('accountsAdd').addEventListener('click', () => openModal('addModal'));
+    $('heroImport').addEventListener('click', () => openModal('importModal'));
+    $('accountsImport').addEventListener('click', () => openModal('importModal'));
+    $('addAccountBtn').addEventListener('click', addAccount);
+    $('saveReplace').addEventListener('click', replaceCookie);
+    $('bulkSubmit').addEventListener('click', bulkImport);
+    $('topRefresh').addEventListener('click', refreshAll);
+    $('quickRefresh').addEventListener('click', refreshAll);
+    $('quickLeaderboard').addEventListener('click', () => navigate('leaderboard'));
+    $('quickSettings').addEventListener('click', () => navigate('settings'));
+    $('saveSettings').addEventListener('click', saveSettings);
+    $('testNotification').addEventListener('click', testNotification);
+    $('computeAllSpent').addEventListener('click', computeAllSpent);
+    $('accountSearch').addEventListener('input', renderAccounts);
+    $('accountsList').addEventListener('click', e => { const btn = e.target.closest('[data-action]'); const card = e.target.closest('.account-card'); if (btn && card) accountAction(card, btn.dataset.action); });
+    $('leaderList').addEventListener('click', () => {});
+    document.querySelectorAll('[data-lb-tab]').forEach(b => b.addEventListener('click', () => { state.lbTab = b.dataset.lbTab; renderLeaderboard(); }));
+    $('bulkFile').addEventListener('change', async e => { const file = e.target.files?.[0]; if (!file) return; $('bulkText').value = await file.text(); toast(`Файл ${file.name} загружен.`); });
+    $('newCookie').addEventListener('keydown', e => { if (e.key === 'Enter') addAccount(); });
+    $('replaceCookie').addEventListener('keydown', e => { if (e.key === 'Enter') replaceCookie(); });
+
+    loadBootstrap();
+    setInterval(() => { if (document.visibilityState === 'visible') loadBootstrap(); }, 60000);
+  </script>
+</body>
+</html>
